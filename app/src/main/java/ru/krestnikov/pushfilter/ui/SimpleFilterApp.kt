@@ -6,6 +6,8 @@ package ru.krestnikov.pushfilter.ui
 import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,9 +35,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.krestnikov.pushfilter.appContainer
 import ru.krestnikov.pushfilter.apps.InstalledApp
+import ru.krestnikov.pushfilter.data.BackupData
 import ru.krestnikov.pushfilter.data.FilterRule
 import ru.krestnikov.pushfilter.data.KeywordError
 import ru.krestnikov.pushfilter.data.KeywordRules
+import ru.krestnikov.pushfilter.data.RulesBackup
 import ru.krestnikov.pushfilter.filter.NotificationFilterService
 import ru.krestnikov.pushfilter.ui.common.AppIcon
 
@@ -54,6 +58,41 @@ fun SimpleFilterApp() {
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var license by rememberSaveable { mutableStateOf(false) }
+
+    // Same file format as the old settings screen, so a backup moves between both UIs. Android
+    // backup is off and a change of signing key forces a reinstall, so this file is the only way
+    // keywords survive one.
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val exported = withContext(Dispatchers.IO) {
+                runCatching {
+                    val data = BackupData(container.rules.snapshot(), container.ignored.ignored.value, container.settings.current())
+                    checkNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(RulesBackup.encode(data).toByteArray()) }
+                    data.rules.size
+                }.getOrNull()
+            }
+            snackbar.showSnackbar(if (exported == null) "내보내지 못했어요. 다시 시도해 주세요." else "키워드 ${exported}개를 파일로 저장했어요.")
+        }
+    }
+    // Import only adds: nothing stored is removed and settings in the file are left out, so a
+    // wrong file cannot wipe keywords or switch the filter on.
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val added = withContext(Dispatchers.IO) {
+                runCatching {
+                    val data = RulesBackup.decode(
+                        checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes().decodeToString() },
+                    )
+                    val count = container.rules.insertAll(KeywordRules.newOnly(data.rules, container.rules.snapshot()), replaceExisting = false)
+                    container.ignored.replaceAll(container.ignored.ignored.value + data.ignoredApps)
+                    count
+                }.getOrNull()
+            }
+            snackbar.showSnackbar(if (added == null) "가져오지 못했어요. 키워드 백업 파일인지 확인해 주세요." else "키워드 ${added}개를 추가했어요.")
+        }
+    }
 
     LaunchedEffect(access, settings.filteringEnabled) {
         if (access && settings.filteringEnabled && !connected) {
@@ -149,6 +188,22 @@ fun SimpleFilterApp() {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("제외할 앱", style = MaterialTheme.typography.titleMedium)
                             Text(if (ignored.isEmpty()) "차단하지 않을 앱 선택" else "${ignored.size}개 앱은 차단하지 않아요")
+                        }
+                    }
+                }
+                item {
+                    OutlinedCard {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("키워드 백업", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "앱을 지우고 다시 설치하면 키워드가 사라져요. 미리 파일로 저장해 두세요.\n가져오기는 기존 키워드를 지우지 않고 없는 키워드와 제외 앱만 추가해요.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { exportLauncher.launch("notification-filter-keywords.json") }) { Text("내보내기") }
+                                OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) { Text("가져오기") }
+                            }
                         }
                     }
                 }

@@ -33,4 +33,13 @@ object KeywordRules {
             createdAt = original?.createdAt ?: 0L,
         )
     }
+
+    /**
+     * Imported rules whose keyword is not stored yet, compared like [validate] does, so importing
+     * the same backup twice adds nothing. Unnamed rules from the old regex editor always pass.
+     */
+    fun newOnly(imported: List<FilterRule>, existing: List<FilterRule>): List<FilterRule> {
+        val seen = existing.mapTo(mutableSetOf()) { it.name.trim().lowercase() }
+        return imported.filter { it.name.isBlank() || seen.add(it.name.trim().lowercase()) }
+    }
 }

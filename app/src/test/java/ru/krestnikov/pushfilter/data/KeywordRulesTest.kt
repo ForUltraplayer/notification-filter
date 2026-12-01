@@ -59,4 +59,14 @@ class KeywordRulesTest {
         assertTrue(FilterEngine.evaluate("example.bank", NotificationContent("", "무료체험 안내"), rules).blocked)
         assertFalse(FilterEngine.evaluate("example.bank", NotificationContent("입금", "송금이 완료되었습니다"), rules).blocked)
     }
+    @Test fun importAddsOnlyKeywordsNotStoredYet() {
+        val stored = listOf(KeywordRules.create("SALE").copy(id = 1))
+        val imported = listOf("sale", "(광고)", " (광고) ", "무료체험").map { KeywordRules.create(it) }
+        assertEquals(listOf("(광고)", "무료체험"), KeywordRules.newOnly(imported, stored).map { it.name })
+        assertTrue(KeywordRules.newOnly(imported, imported).isEmpty())
+    }
+    @Test fun importKeepsUnnamedRulesFromOldEditor() {
+        val unnamed = FilterRule(pattern = "ad\\d+")
+        assertEquals(listOf(unnamed, unnamed), KeywordRules.newOnly(listOf(unnamed, unnamed), listOf(unnamed)))
+    }
 }
