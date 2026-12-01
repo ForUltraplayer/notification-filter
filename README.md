@@ -1,5 +1,7 @@
 # Notification Filter · 알림 필터
 
+한국어 | [English](README.en.md)
+
 알림 제목이나 내용에 지정한 키워드가 포함되면 해당 알림을 지우는 Android 앱입니다. 광고 알림을 간단히 줄이는 것을 목표로 합니다.
 
 [APK 다운로드](https://github.com/ForUltraplayer/notification-filter/releases/latest) · [MIT 라이선스](LICENSE) · [개인정보 안내](PRIVACY.md)
