@@ -216,7 +216,7 @@ fun SimpleFilterApp() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(onClick = { license = true }) { Text("오픈소스 안내 · 0.1.0") }
+                    TextButton(onClick = { license = true }) { Text("오픈소스 안내 · 0.1.1") }
                 }
             }
         }
