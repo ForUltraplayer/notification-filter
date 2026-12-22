@@ -35,11 +35,23 @@ object KeywordRules {
     }
 
     /**
-     * Imported rules whose keyword is not stored yet, compared like [validate] does, so importing
-     * the same backup twice adds nothing. Unnamed rules from the old regex editor always pass.
+     * Whether the keyword list can show [rule] truthfully. It presents every entry as an active
+     * block for all apps, so an allowing rule there would silently drop everything it does not
+     * match, and a disabled or single-app rule would look like it covers every app.
+     */
+    fun isSupported(rule: FilterRule): Boolean =
+        rule.mode == RuleMode.BLOCK && rule.enabled && rule.packageName == ALL_APPS
+
+    /** Unnamed rules from the old regex editor have nothing but their pattern to show. */
+    fun label(rule: FilterRule): String = rule.name.ifBlank { rule.pattern }
+
+    /**
+     * Imported rules that are [isSupported] and whose keyword is not stored yet, compared like
+     * [validate] does, so importing the same backup twice adds nothing. Unnamed rules from the
+     * old regex editor are never treated as duplicates.
      */
     fun newOnly(imported: List<FilterRule>, existing: List<FilterRule>): List<FilterRule> {
         val seen = existing.mapTo(mutableSetOf()) { it.name.trim().lowercase() }
-        return imported.filter { it.name.isBlank() || seen.add(it.name.trim().lowercase()) }
+        return imported.filter { isSupported(it) && (it.name.isBlank() || seen.add(it.name.trim().lowercase())) }
     }
 }

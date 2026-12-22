@@ -76,21 +76,24 @@ fun SimpleFilterApp() {
         }
     }
     // Import only adds: nothing stored is removed and settings in the file are left out, so a
-    // wrong file cannot wipe keywords or switch the filter on.
+    // wrong file cannot wipe keywords or switch the filter on. Rules this screen cannot show
+    // truthfully are skipped and counted.
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val added = withContext(Dispatchers.IO) {
+            val message = withContext(Dispatchers.IO) {
                 runCatching {
                     val data = RulesBackup.decode(
                         checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes().decodeToString() },
                     )
                     val count = container.rules.insertAll(KeywordRules.newOnly(data.rules, container.rules.snapshot()), replaceExisting = false)
                     container.ignored.replaceAll(container.ignored.ignored.value + data.ignoredApps)
-                    count
-                }.getOrNull()
+                    val skipped = data.rules.count { !KeywordRules.isSupported(it) }
+                    "키워드 ${count}개를 추가했어요." +
+                        if (skipped > 0) " 허용 규칙, 꺼진 규칙, 특정 앱 전용 규칙 ${skipped}개는 건너뛰었어요." else ""
+                }.getOrDefault("가져오지 못했어요. 키워드 백업 파일인지 확인해 주세요.")
             }
-            snackbar.showSnackbar(if (added == null) "가져오지 못했어요. 키워드 백업 파일인지 확인해 주세요." else "키워드 ${added}개를 추가했어요.")
+            snackbar.showSnackbar(message)
         }
     }
 
@@ -177,7 +180,7 @@ fun SimpleFilterApp() {
                             Modifier.fillMaxWidth().clickable { editingId = rule.id }.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(rule.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text(KeywordRules.label(rule), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             TextButton(onClick = { deletingId = rule.id }) { Text("삭제") }
                         }
                     }
@@ -239,7 +242,7 @@ fun SimpleFilterApp() {
         AlertDialog(
             onDismissRequest = { deletingId = null },
             title = { Text("키워드를 삭제할까요?") },
-            text = { Text(rules.firstOrNull { it.id == id }?.name.orEmpty()) },
+            text = { Text(rules.firstOrNull { it.id == id }?.let(KeywordRules::label).orEmpty()) },
             confirmButton = {
                 TextButton(onClick = {
                     deletingId = null
