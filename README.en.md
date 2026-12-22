@@ -11,6 +11,7 @@ An Android app that removes a notification when its title or text contains a key
 - Add keyword → type → save. Keywords can be edited or deleted.
 - Keywords are compared as plain text, not regular expressions, and English letter case is ignored. Example: `(광고)` ("(ad)").
 - Choose apps to exclude, turn the filter ON/OFF.
+- Export keywords and excluded apps to a JSON file and import them. Import only adds missing entries; allow rules, disabled rules and single-app rules are skipped and counted.
 - The block history shows the app, keyword, time, handling status, and the saved notification title and text.
 - A removal request is kept apart from a confirmed removal; only confirmed removals count toward the removal total.
 - Korean UI, light and dark themes. No ads, no accounts, no server communication.
@@ -19,7 +20,7 @@ An Android app that removes a notification when its title or text contains a key
 
 Requires Android 8.0 or later.
 
-1. Download `notification-filter-0.1.0.apk` from Releases.
+1. Download `notification-filter-0.1.1.apk` from Releases.
 2. After installing, follow the in-app guide and allow **Notification access** in Android settings.
 3. Save your keywords, exclude any apps you need, then turn the filter on.
 4. Check the **removal confirmed** status and the notification text in the block history.
@@ -34,9 +35,9 @@ The filter starts switched off. Notifications are still handled after you close 
 - Short or common keywords can remove notifications you need.
 - Play Protect may block installing an APK from GitHub. This release does not resolve that. If it is blocked, do not turn protection off; report the error message in an issue, without personal information.
 
-### v0.1.0 release and signing
+### v0.1.1 release and signing
 
-This is the first public version and includes the block history and content view from the earlier private test versions. The displayed version is `0.1.0` and the internal version code is `4`. The internal number was raised so that existing test installs signed with the same certificate can update.
+This version adds keyword backup (export and import). The displayed version is `0.1.1` and the internal version code is `5`. It keeps the same signing certificate and raises the internal number so that v0.1.0 installs can update.
 
 **This APK is an early release signed with the existing development (debug) certificate.** The build itself is an optimized release build with debugging disabled. It is not a Play Store release. When signing moves to a dedicated release key, the update path must be announced separately.
 
@@ -76,7 +77,7 @@ Output: `app/build/outputs/apk/release/app-release.apk`.
 
 To sign with your own release key, set these environment variables: `PUSHFILTER_KEYSTORE`, `PUSHFILTER_KEYSTORE_PASSWORD`, `PUSHFILTER_KEY_ALIAS`, `PUSHFILTER_KEY_PASSWORD`. Without them the build is signed with the development key. Do not add the key to Git.
 
-CI runs tests, Lint and builds. Automatic releases are disabled, and the manual Release workflow works only when separate signing GitHub Secrets are configured. The APK attached to v0.1.0 was verified locally and uploaded by hand.
+CI runs tests, Lint and builds. Automatic releases are disabled, and the manual Release workflow works only when separate signing GitHub Secrets are configured. The APKs attached to v0.1.0 and v0.1.1 were verified locally and uploaded by hand.
 
 ## Verification scope
 

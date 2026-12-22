@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import ru.krestnikov.pushfilter.AppContainer
 import ru.krestnikov.pushfilter.PushFilterApplication
 import ru.krestnikov.pushfilter.data.BlockStatus
+import ru.krestnikov.pushfilter.data.KeywordRules
 
 class NotificationFilterService : NotificationListenerService() {
     private lateinit var container: AppContainer
@@ -63,7 +64,7 @@ class NotificationFilterService : NotificationListenerService() {
         val attempt = attempts.begin(sbn.key, sbn.postTime) ?: return
         val sourcePackage = sbn.packageName
         container.log.recordBlockAttempt(
-            attempt.token, sourcePackage, verdict.rule?.name.orEmpty(), System.currentTimeMillis(), content.title, content.text,
+            attempt.token, sourcePackage, verdict.rule?.let(KeywordRules::label).orEmpty(), System.currentTimeMillis(), content.title, content.text,
         ) { container.apps.label(sourcePackage) }
 
         runCatching { cancelNotification(sbn.key) }.onFailure {

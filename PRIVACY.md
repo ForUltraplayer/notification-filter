@@ -1,6 +1,6 @@
 # 개인정보 안내
 
-Notification Filter v0.1.0은 알림을 기기 안에서 처리합니다.
+Notification Filter v0.1.1은 알림을 기기 안에서 처리합니다.
 
 ## 접근하는 정보
 

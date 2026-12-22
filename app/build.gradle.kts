@@ -22,8 +22,8 @@ android {
         applicationId = "com.rudals252.keywordfilter"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.0"
+        versionCode = 5
+        versionName = "0.1.1"
     }
 
     androidResources {

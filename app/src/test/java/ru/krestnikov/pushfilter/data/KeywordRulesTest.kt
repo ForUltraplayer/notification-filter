@@ -69,4 +69,21 @@ class KeywordRulesTest {
         val unnamed = FilterRule(pattern = "ad\\d+")
         assertEquals(listOf(unnamed, unnamed), KeywordRules.newOnly(listOf(unnamed, unnamed), listOf(unnamed)))
     }
+    @Test fun importedAllowRuleDoesNotBlockEverythingElse() {
+        val stored = KeywordRules.newOnly(listOf(KeywordRules.create("입금").copy(mode = RuleMode.ALLOW)), emptyList())
+        assertFalse(FilterEngine.evaluate("example.chat", NotificationContent("친구", "저녁에 보자"), stored).blocked)
+    }
+    @Test fun importSkipsDisabledAndSingleAppRules() {
+        val disabled = KeywordRules.create("SALE").copy(enabled = false)
+        val singleApp = KeywordRules.create("무료체험").copy(packageName = "example.shop")
+        assertTrue(KeywordRules.newOnly(listOf(disabled, singleApp), emptyList()).isEmpty())
+    }
+    @Test fun unnamedRuleIsShownByItsPattern() {
+        assertEquals("ad\\d+", KeywordRules.label(FilterRule(pattern = "ad\\d+")))
+        assertEquals("a.b", KeywordRules.label(KeywordRules.create("a.b")))
+    }
+    @Test fun skippedRuleDoesNotHideKeywordWithSameName() {
+        val keyword = KeywordRules.create("SALE")
+        assertEquals(listOf(keyword), KeywordRules.newOnly(listOf(keyword.copy(enabled = false), keyword), emptyList()))
+    }
 }
